@@ -1,0 +1,69 @@
+Tôi đang dùng postgresql
+Tôi đang có database tên là "nbk2020_it"
+
+Bây giờ tôi cần design API để lấy dữ liệu từ database, hiện tại chỉ là ở mức viết documents thôi chứ chưa có code gì cả.
+Dự tính thì sẽ có API để lấy gần như toàn bộ các table, mỗi table sẽ có một API riêng để lấy dữ liệu. Ví dụ như:
+- GET /api/users: Lấy danh sách tất cả người dùng trong bảng "users"
+- GET /api/products: Lấy danh sách tất cả sản phẩm trong bảng "products"
+
+Tôi cần thiết kế documents để mô tả cho khách hàng hiểu rõ về các API này, bao gồm: Input parameters, Output response.
+
+Ngoài ra tôi cần SQL (hoặc code) để list ra toàn bộ các table trong database "nbk2020_it" và list ra toàn bộ các cột trong từng table để tôi có thể biết được cấu trúc của database và từ đó thiết kế API phù hợp.
+
+Trước mắt hãy lên plan giúp tôi, tôi cần phải làm gì để hoàn thành việc thiết kế API này.
+
+--------------------------------
+
+Giờ tôi cần test trước với 1 database và 1 table
+Hãy code cho tôi 1 python script để kết nối tới database "nbk2020_it", table "t_series_head"
+và thiết kế API để lấy dữ liệu từ table này. API sẽ có endpoint là GET /api/t_series_head và sẽ trả về danh sách tất cả các bản ghi trong table "t_series_head".
+
+Hãy output nội dung ra file excel giúp tôi, hãy trình bày sao cho dễ đọc và dễ hiểu nhất có thể.
+
+Xin lỗi, file python này của tôi mục đích chính là để viết ra tài liệu, chứ không phải là code API 
+Thứ tôi cần bây giờ chỉ là tài liệu thôi.
+
+--------------------------------
+
+Vì tôi cần viết tài liệu API cho tất cả table, việc output 1 table thì chỉ là đang test thử thôi chứ thực chất là tôi cần output toàn bộ table
+
+Hiện tại với format như thế này thì có phù hợp cho 1 table hay không, tại vì thông tin có lặp lại nhiều quá.
+Hãy sửa lại giúp tôi, tôi muốn output ra nhiều table (trước tiên sẽ output ra 3 table để tôi xem trước)
+
+Vì tôi có rất nhiều table, mỗi table sử dụng 6 sheet như này thì sẽ không đủ, vậy nên hay thiết kế lại cho tối ưu (dùng ít sheet nhất có thể) nhưng vẫn đảm bảo đầy đủ thông tin cần thiết để thiết kế API.
+
+Tham số đầu vào thì tôi nghĩ trước tiên là id và name (sau đó thì tôi sẽ tự bổ sung thêm)
+
+Output thì tôi muốn output đầy đủ các cột
+
+--------------------------------
+
+Tốt rồi, xin lỗi tôi muốn sửa lại một chút.
+Về phần input parameters thì không phải là cố định là id và name.
+Đối với id thì sẽ lấy đúng id của table (thường sẽ là PK của table đó)
+Còn phần name thì tạm bỏ đi, tôi sẽ tự bổ sung sau.
+
+Ngoài ra nếu thiết kết API chuẩn RESTful thì nếu input bỏ trống thì sẽ trả về tất cả bản ghi phải không ?
+Nếu đúng là như vậy thì hãy bổ sung vào giúp tôi
+Nói chung là phần input parameters thì phải chuẩn theo RESTful API.
+
+Ngoài ra ở mỗi sheet, sẽ có thêm phần cấu trúc CẤU TRÚC RESPONSE 200 thực tế (data thật theo table) để khách hàng có thể hình dung rõ hơn về dữ liệu trả về của API. (chỉ cần 1 - 2 bản ghi thôi, không cần nhiều)
+
+--------------------------------
+
+Tôi muốn sửa lại một chút.
+Hiện tại các end point đang có tên giống 100% tên table, tôi muốn sửa lại một chút để nó có thể linh hoạt hơn.
+Ví dụ như thay vì GET /api/entities/t_series_head thì sẽ là GET /api/entities/series-head
+Tức là sẽ bỏ đi phần prefix "t_" và đổi dấu gạch dưới "_" thành dấu gạch ngang "-".
+Về phần prefix thì sẽ gồm các prefix sau: c_, m_, t_. Chỉ loại bỏ đi prefix thôi còn các prefix khác sẽ vẫn giữ nguyên.
+
+Còn việc đổi dấu _ thành dấu - thì sẽ áp dụng cho tất cả các table, không phân biệt prefix hay không có prefix. Tức là nếu table nào có dấu _ thì sẽ đổi thành dấu -, còn table nào không có dấu _ thì sẽ giữ nguyên.
+
+--------------------------------
+
+Tôi muốn sửa lại một chút.
+Về Endpoint URL thì sẽ không được để in hoa (mặc dù table đang in hoa), hãy để in thường hết giúp tôi.
+
+Ở sheet mục lục sẽ thêm 1 cột "Table Temp". Nếu table nào có text là "temp_", "tmp_" thì sẽ để value là Yes, còn không thì cứ để trống. Cột này sẽ giúp tôi dễ dàng lọc ra các table tạm thời để có thể loại bỏ khi thiết kế API.
+
+Đối với các sheet table chi tiết, hãy để cột B có width là 37 (300 pixels)
