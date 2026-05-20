@@ -66,6 +66,22 @@ TABLE_PREFIXES_TO_STRIP: list[str] = (
     [p.strip() for p in _prefixes_env.split(",") if p.strip()] if _prefixes_env else []
 )
 
+# Danh sách tables chứa thông tin nhạy cảm (email, name, password...).
+# So sánh case-insensitive. Row trong "Mục lục" sẽ được highlight đỏ nhạt.
+_sensitive_env = os.getenv("SENSITIVE_TABLES", "").strip()
+SENSITIVE_TABLES: set[str] = (
+    {t.strip().lower() for t in _sensitive_env.split(",") if t.strip()}
+    if _sensitive_env else set()
+)
+
+# Danh sách tables tạm thời được đánh dấu THỦ CÔNG
+# (bổ sung cho rule auto-detect dựa trên 'temp_'/'tmp_').
+_extra_temp_env = os.getenv("EXTRA_TEMP_TABLES", "").strip()
+EXTRA_TEMP_TABLES: set[str] = (
+    {t.strip().lower() for t in _extra_temp_env.split(",") if t.strip()}
+    if _extra_temp_env else set()
+)
+
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "output"
 
 
@@ -95,9 +111,24 @@ def table_to_resource(table: str) -> str:
 
 
 def is_temp_table(table: str) -> bool:
-    """Check xem table có phải dạng tạm thời (chứa 'temp_' hoặc 'tmp_') không."""
+    """Check table có phải dạng tạm thời không.
+
+    Auto-detect: tên (lowercase) chứa 'temp_' hoặc 'tmp_'.
+    Manual: tên (lowercase) nằm trong EXTRA_TEMP_TABLES — dùng cho các table
+    tạm không có pattern naming chuẩn (vd: 't_req_queue_vnit', 'delete_series_approval').
+    """
     lower = table.lower()
-    return "temp_" in lower or "tmp_" in lower
+    if "temp_" in lower or "tmp_" in lower:
+        return True
+    return lower in EXTRA_TEMP_TABLES
+
+
+def is_sensitive_table(table: str) -> bool:
+    """Check table có chứa thông tin nhạy cảm của khách hàng (email, name...) không.
+
+    Đối chiếu với danh sách SENSITIVE_TABLES (case-insensitive).
+    """
+    return table.lower() in SENSITIVE_TABLES
 
 
 def endpoint_for(table: str) -> str:
@@ -299,9 +330,12 @@ FONT_CODE    = Font(name="Consolas", size=10)
 FONT_LINK    = Font(underline="single", color=COLOR_LINK, size=11)
 FONT_PK      = Font(bold=True, size=10, color="C00000")
 
-FILL_HEADER  = PatternFill("solid", fgColor=COLOR_HEADER_BG)
-FILL_SECTION = PatternFill("solid", fgColor=COLOR_SECTION)
-FILL_ALT     = PatternFill("solid", fgColor=COLOR_ALT_ROW)
+COLOR_SENSITIVE = "FFE0E0"   # đỏ nhạt — highlight row nhạy cảm trong "Mục lục"
+
+FILL_HEADER    = PatternFill("solid", fgColor=COLOR_HEADER_BG)
+FILL_SECTION   = PatternFill("solid", fgColor=COLOR_SECTION)
+FILL_ALT       = PatternFill("solid", fgColor=COLOR_ALT_ROW)
+FILL_SENSITIVE = PatternFill("solid", fgColor=COLOR_SENSITIVE)
 
 _THIN  = Side(border_style="thin", color="BFBFBF")
 BORDER = Border(left=_THIN, right=_THIN, top=_THIN, bottom=_THIN)
@@ -407,7 +441,7 @@ def build_index_sheet(
     ws.sheet_view.showGridLines = False
 
     ws.cell(row=1, column=1, value="TÀI LIỆU API — DANH SÁCH ENDPOINT").font = FONT_TITLE
-    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=8)
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=9)
 
     info_lines = [
         f"Database: {DB_NAME}    |    Schema: {DB_SCHEMA}    |    Host: {DB_HOST}:{DB_PORT}",
@@ -417,16 +451,17 @@ def build_index_sheet(
     for i, line in enumerate(info_lines, start=2):
         c = ws.cell(row=i, column=1, value=line)
         c.font = FONT_NOTE
-        ws.merge_cells(start_row=i, start_column=1, end_row=i, end_column=8)
+        ws.merge_cells(start_row=i, start_column=1, end_row=i, end_column=9)
 
     ws.cell(row=6, column=1,
             value="Click vào tên sheet ở cột 'Sheet' để jump tới chi tiết endpoint. "
-                  "Cột 'Table Temp' = Yes nếu tên table chứa 'temp_' hoặc 'tmp_' (có thể loại bỏ khi design API).").font = FONT_NOTE
-    ws.merge_cells(start_row=6, start_column=1, end_row=6, end_column=8)
+                  "Cột 'Table Temp' = Yes cho bảng tạm (auto theo 'temp_'/'tmp_' hoặc đánh dấu thủ công). "
+                  "Cột 'Sensitive' = Yes cho bảng chứa thông tin nhạy cảm — row được highlight đỏ nhạt.").font = FONT_NOTE
+    ws.merge_cells(start_row=6, start_column=1, end_row=6, end_column=9)
 
     # Header
-    headers = ["STT", "Method", "Endpoint URL", "Table", "Table Temp", "Sheet", "Mô tả", "Số cột"]
-    widths   = [6,     10,       40,             28,      12,           22,      50,      10]
+    headers = ["STT", "Method", "Endpoint URL", "Table", "Table Temp", "Sensitive", "Sheet", "Mô tả", "Số cột"]
+    widths   = [6,     10,       40,             28,      12,           12,          22,      50,      10]
     for col_idx, header in enumerate(headers, start=1):
         cell = ws.cell(row=8, column=col_idx, value=header)
         cell.font = FONT_HEADER
@@ -442,12 +477,14 @@ def build_index_sheet(
         r = 8 + idx
         is_alt = (r % 2 == 0)
 
+        sensitive = is_sensitive_table(info["table"])
         values = [
             idx,
             "GET",
             endpoint_for(info["table"]),
             info["table"],
             "Yes" if is_temp_table(info["table"]) else "",
+            "Yes" if sensitive else "",
             info["sheet_name"],
             (info["table_comment"] or "").strip() or "(chưa có comment)",
             info["num_columns"],
@@ -456,11 +493,14 @@ def build_index_sheet(
             cell = ws.cell(row=r, column=c, value=v)
             cell.alignment = ALIGN_CELL
             cell.border = BORDER
-            if is_alt:
+            # Highlight đè ưu tiên: sensitive > zebra
+            if sensitive:
+                cell.fill = FILL_SENSITIVE
+            elif is_alt:
                 cell.fill = FILL_ALT
 
-        # Hyperlink trên cột "Sheet" (cột 6 sau khi thêm "Table Temp")
-        link_cell = ws.cell(row=r, column=6)
+        # Hyperlink trên cột "Sheet" (cột 7 sau khi thêm "Table Temp" + "Sensitive")
+        link_cell = ws.cell(row=r, column=7)
         link_cell.hyperlink = f"#'{info['sheet_name']}'!A1"
         link_cell.font = FONT_LINK
 

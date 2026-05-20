@@ -67,3 +67,12 @@ Về Endpoint URL thì sẽ không được để in hoa (mặc dù table đang 
 Ở sheet mục lục sẽ thêm 1 cột "Table Temp". Nếu table nào có text là "temp_", "tmp_" thì sẽ để value là Yes, còn không thì cứ để trống. Cột này sẽ giúp tôi dễ dàng lọc ra các table tạm thời để có thể loại bỏ khi thiết kế API.
 
 Đối với các sheet table chi tiết, hãy để cột B có width là 37 (300 pixels)
+
+--------------------------------
+
+Tôi cần sửa lại một chút.
+Ở sheet Mục lục tôi muốn thêm 1 cột nữa, cột này sẽ đánh dấu lại những table có value nhạy cảm của khách hàng như là email, name,....
+Những table sau sẽ chứa những thông tin nhạy cảm: c_define, m_user. (hãy làm thành 1 list để tôi có thể dễ dàng bổ sung thêm sau này)
+Đối với những row có thông tin nhạy cảm này thì sẽ hightlight toàn bộ row lên màu đỏ để dễ nhận biết. (màu đỏ nhạt thôi, để không bị chói mắt)
+
+Ngoài ra cột "Table Temp" thì đang xác định dựa vào text "temp_", "tmp_" trong tên table, nhưng có thể sẽ có những table tạm thời mà không có text đó, nên tôi muốn bổ sung thêm 1 list các table tạm thời để tôi có thể đánh dấu thủ công vào cột "Table Temp" này. (ví dụ như table "T_REQ_QUEUE_VNIT", "delete_series_approval" cũng là table tạm thời nhưng không có text "temp_" hay "tmp_")

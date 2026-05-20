@@ -58,16 +58,19 @@ output/API_doc_<db>_<timestamp>.xlsx
 
 ### 2.1. Cấu trúc sheet "Mục lục"
 
-8 cột: **STT** | **Method** | **Endpoint URL** | **Table** | **Table Temp** | **Sheet** | **Mô tả** | **Số cột**
+9 cột: **STT** | **Method** | **Endpoint URL** | **Table** | **Table Temp** | **Sensitive** | **Sheet** | **Mô tả** | **Số cột**
 
 | Cột | Mô tả |
 |-----|-------|
 | **Endpoint URL** | URL đã transform, luôn lowercase |
 | **Table** | Tên table thô (giữ nguyên case) |
-| **Table Temp** | `Yes` nếu tên table (case-insensitive) chứa `temp_` hoặc `tmp_`, ngược lại để TRỐNG. Dùng để filter ra các bảng tạm và loại bỏ khi design API. |
+| **Table Temp** | `Yes` nếu là table tạm — phát hiện qua **2 cách**: (1) auto-detect: tên (lowercase) chứa `temp_` hoặc `tmp_`; (2) đánh dấu thủ công qua env `EXTRA_TEMP_TABLES`. Dùng để filter ra các bảng tạm và loại bỏ khi design API. |
+| **Sensitive** | `Yes` nếu table nằm trong env `SENSITIVE_TABLES` — chứa thông tin nhạy cảm của khách hàng (email, name, phone, password...). **Toàn bộ row sẽ được highlight đỏ nhạt (`#FFE0E0`)** để dễ nhận biết khi review. |
 | **Sheet** | Tên sheet trong workbook (clickable, jump tới chi tiết) |
 
-Sheet này có **auto-filter** trên header → dễ dàng filter cột "Table Temp = Yes" để xem riêng các table tạm.
+Sheet này có **auto-filter** trên header → dễ dàng filter cột "Table Temp = Yes" hoặc "Sensitive = Yes".
+
+**Quy tắc ưu tiên fill background:** sensitive (đỏ nhạt) > zebra stripe (xám nhạt). Nếu 1 row vừa sensitive vừa ở vị trí even → vẫn hiển thị đỏ nhạt.
 
 ### 2.2. Column width cho sheet table chi tiết
 
@@ -322,6 +325,8 @@ Excel có ràng buộc khắt khe về tên sheet, generator tự xử lý:
 | `API_AUTH_REQUIRED` | `true` | Có yêu cầu Bearer Token không |
 | `API_ENDPOINT_PATTERN` | `/api/entities/{resource}` | Mẫu URL. Hỗ trợ `{resource}` và `{table}` |
 | `TABLE_PREFIXES_TO_STRIP` | `c_,m_,t_` | Prefix bị strip khỏi tên table khi build URL |
+| `SENSITIVE_TABLES` | (rỗng) | CSV — danh sách table chứa thông tin nhạy cảm (email, name...). Row trong "Mục lục" được highlight đỏ nhạt |
+| `EXTRA_TEMP_TABLES` | (rỗng) | CSV — danh sách table tạm thời bổ sung (cho các bảng tạm không có pattern `temp_`/`tmp_`) |
 
 ---
 
